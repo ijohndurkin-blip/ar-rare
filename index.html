@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Animates AR – Page 15 demo</title>
+  <style>
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #000; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    #ar { position: absolute; inset: 0; }
+    #start {
+      position: absolute; inset: 0; z-index: 20; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; text-align: center; padding: 24px;
+      background: #eaf4fb; color: #2b3a67;
+    }
+    #start h1 { font-size: 26px; margin: 0 0 12px; }
+    #start p { font-size: 17px; line-height: 1.45; max-width: 340px; margin: 0 0 28px; }
+    #start button, #replay {
+      font: inherit; font-size: 20px; font-weight: 700; border: 0; border-radius: 999px;
+      padding: 16px 36px; background: #4a90d9; color: #fff; box-shadow: 0 4px 14px rgba(0,0,0,.2);
+    }
+    #start button:disabled { opacity: .6; }
+    #status { margin-top: 18px; font-size: 14px; min-height: 18px; }
+    #replay {
+      position: absolute; z-index: 15; left: 50%; bottom: 28px; transform: translateX(-50%);
+      font-size: 17px; padding: 12px 26px; display: none;
+    }
+  </style>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three/three.module.min.js",
+      "three/addons/": "./vendor/three/addons/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="ar"></div>
+
+  <div id="start">
+    <h1>Animates AR</h1>
+    <p>Open the book at <strong>page 15</strong>, lay it flat, then tap Start and point your camera at the page.</p>
+    <button id="startBtn" disabled>Loading…</button>
+    <div id="status"></div>
+  </div>
+
+  <button id="replay">▶ Play again</button>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
