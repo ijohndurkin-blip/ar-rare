@@ -25,16 +25,16 @@ const CHARACTERS = [
     target: 1,
     glb: './assets/ged.glb',
     clips: { climb: './assets/ged_climb.json', dance: './assets/ged_dance.json' },
-    yawDeg: 180,                      // his model faces backwards (the game turns him too)
     modelScale: 0.20,
     stage: [0.10, 1.25],
-    ledge: 3.90,
-    pit: { x0: -1.5, x1: 0.5, z0: 4.6, z1: 6.45 },
+    ledge: 3.74,
+    pit: { x0: -1.5, x1: 0.5, z0: 4.6, z1: 6.5 },
+    grow: 4,                          // grows to 4x once he is out of the hole
     after: [{ clip: 'dance' }],
   },
 ];
 
-const TIMING = { open: 0.7, close: 0.6, voiceFallback: 12.5 };
+const TIMING = { open: 0.7, close: 0.6, grow: 0.9, voiceFallback: 12.5 };
 
 const $ = (id) => document.getElementById(id);
 const startBtn = $('startBtn');
@@ -104,8 +104,10 @@ class Climber {
 
     this.buildHole();
     this.buildShadow();
+    this.pivot = new THREE.Group();     // grow point (his feet once he is out)
+    this.stage.add(this.pivot);
     this.charBox = new THREE.Group();
-    this.stage.add(this.charBox);
+    this.pivot.add(this.charBox);
 
     if (cfg.voice) {
       this.voice = new Audio(cfg.voice);
@@ -212,7 +214,6 @@ class Climber {
     }
     this.model = gltf.scene;
     this.model.scale.setScalar(cfg.modelScale);
-    this.model.rotation.y = THREE.MathUtils.degToRad(cfg.yawDeg || 0);
     this.model.traverse((o) => {
       if (o.isMesh) {
         o.frustumCulled = false; // skinned mesh bounds are unreliable
@@ -235,6 +236,7 @@ class Climber {
     const next = this.hipsAt(cfg.after[0].clip, 0);
     this.pitPos = new THREE.Vector3(0, -cfg.ledge * cfg.modelScale, 0);
     this.standPos = new THREE.Vector3(end.x - next.x, 0, end.z - next.z);
+    this.feetPos = new THREE.Vector3(end.x, 0, end.z);
     this.mixer.stopAllAction();
     this.model.visible = false;
   }
@@ -261,12 +263,15 @@ class Climber {
   begin() {
     if (this.voice) this.voice.pause();
     this.mixer.stopAllAction();
+    this.pivot.position.set(0, 0, 0);
+    this.pivot.scale.setScalar(1);
     this.charBox.position.copy(this.pitPos);
     this.actions.climb.reset().play();
     this.actions.climb.paused = true;
     this.model.visible = true;
     this.shadow.visible = false;
     this.shadow.material.opacity = 0;
+    this.shadow.scale.setScalar(1);
     this.setHoleOpen(0);
     this.state = 'opening';
     this.step = -1;
@@ -276,7 +281,8 @@ class Climber {
 
   afterClimb() {
     this.actions.climb.stop();
-    this.charBox.position.copy(this.standPos);
+    this.pivot.position.copy(this.feetPos);
+    this.charBox.position.copy(this.standPos).sub(this.feetPos);
     this.shadow.visible = true;
     this.state = 'after';
     this.closeT = 0;
@@ -323,6 +329,9 @@ class Climber {
     } else if (this.state === 'after') {
       this.closeT += dt;
       this.setHoleOpen(this.closeT < TIMING.close ? 1 - ease(this.closeT / TIMING.close) : 0);
+      const g = 1 + ((this.cfg.grow || 1) - 1) * ease((this.closeT - TIMING.close) / TIMING.grow);
+      this.pivot.scale.setScalar(g);
+      this.shadow.scale.setScalar(g);
       const s = this.cfg.after[this.step];
       if (s?.time && this.t >= s.time) this.nextStep();
       if (s?.audio && this.voiceTimer > 0) { this.voiceTimer -= dt; if (this.voiceTimer <= 0) this.nextStep(); }
